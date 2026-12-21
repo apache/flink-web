@@ -44,7 +44,6 @@ defaultProjectName="quickstart"
 defaultOrganization="org.myorg.quickstart"
 defaultVersion="0.1-SNAPSHOT"
 defaultFlinkVersion="$(extract_parameter 'FlinkStableVersion')"
-defaultFlinkShortVersion="$(extract_parameter 'FlinkStableShortVersion')"
 flinkVersionFromParameter="${1:-$defaultFlinkVersion}"
 # flink-docs-master/docs/dev/datastream/project-configuration/#gradle
 # passes the scala version prefixed with a _, e.g.: _2.12
@@ -68,8 +67,10 @@ while [ $TRUE ]; do
   flinkVersion=${flinkVersion:-$flinkVersionFromParameter}
   read -p "Scala version ($defaultScalaBinaryVersion): " scalaBinaryVersion
   scalaBinaryVersion=${scalaBinaryVersion:-$defaultScalaBinaryVersion}
-  read -p "Java version ($defaultJavaVersion): " javaVersion
-  javaVersion=${javaVersion:-$defaultJavaVersion}
+  # The Gradle docs of Flink 1.x name Java 8 and 11.
+  [[ "${flinkVersion}" == 1.* ]] && javaDefault=11 || javaDefault=${defaultJavaVersion}
+  read -p "Java version (${javaDefault}): " javaVersion
+  javaVersion=${javaVersion:-$javaDefault}
 
   echo ""
   echo "-----------------------------------------------"
@@ -125,7 +126,7 @@ ext {
     scalaBinaryVersion = '${scalaBinaryVersion}'
     slf4jVersion = '1.7.36'
     log4jVersion = '2.17.1'
-    flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "${defaultFlinkShortVersion}"
+    flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "1.15"
 }
 
 // artifact properties
