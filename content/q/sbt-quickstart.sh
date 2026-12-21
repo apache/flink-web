@@ -18,7 +18,6 @@
 # limitations under the License.
 ################################################################################
 
-source "$(dirname "$0")"/_utils.sh
 
 declare -r TRUE=0
 declare -r FALSE=1
@@ -43,8 +42,8 @@ function mkPackage() {
 defaultProjectName="Flink Project"
 defaultOrganization="org.example"
 defaultVersion="0.1-SNAPSHOT"
-defaultScalaVersion="$(extract_parameter 'ScalaVersion')"
-defaultFlinkVersion="$(extract_parameter 'FlinkStableVersion')"
+defaultScalaVersion="2.12.7"
+defaultFlinkVersion="2.4.0"
 
 echo "This script creates a Flink project using Scala and SBT."
 

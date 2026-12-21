@@ -18,7 +18,6 @@
 # limitations under the License.
 ################################################################################
 
-source "$(dirname "$0")"/_utils.sh
 
 declare -r TRUE=0
 declare -r FALSE=1
@@ -43,15 +42,14 @@ function mkPackage() {
 defaultProjectName="quickstart"
 defaultOrganization="org.myorg.quickstart"
 defaultVersion="0.1-SNAPSHOT"
-defaultFlinkVersion="$(extract_parameter 'FlinkStableVersion')"
-defaultFlinkShortVersion="$(extract_parameter 'FlinkStableShortVersion')"
+defaultFlinkVersion="2.4.0"
 flinkVersionFromParameter="${1:-$defaultFlinkVersion}"
 # flink-docs-master/docs/dev/datastream/project-configuration/#gradle
 # passes the scala version prefixed with a _, e.g.: _2.12
-defaultScalaShortVersion="$(extract_parameter 'ScalaShortVersion')"
+defaultScalaShortVersion="2.12"
 scalaBinaryVersionFromCmdArg="${2/_/}"
 defaultScalaBinaryVersion="${scalaBinaryVersionFromCmdArg:-$defaultScalaShortVersion}"
-defaultJavaVersion="$(extract_parameter 'JavaVersion')"
+defaultJavaVersion="17"
 
 echo "This script creates a Flink project using Java and Gradle."
 
@@ -68,8 +66,10 @@ while [ $TRUE ]; do
   flinkVersion=${flinkVersion:-$flinkVersionFromParameter}
   read -p "Scala version ($defaultScalaBinaryVersion): " scalaBinaryVersion
   scalaBinaryVersion=${scalaBinaryVersion:-$defaultScalaBinaryVersion}
-  read -p "Java version ($defaultJavaVersion): " javaVersion
-  javaVersion=${javaVersion:-$defaultJavaVersion}
+  # The Gradle docs of Flink 1.x name Java 8 and 11.
+  [[ "${flinkVersion}" == 1.* ]] && javaDefault=11 || javaDefault=${defaultJavaVersion}
+  read -p "Java version (${javaDefault}): " javaVersion
+  javaVersion=${javaVersion:-$javaDefault}
 
   echo ""
   echo "-----------------------------------------------"
@@ -125,7 +125,7 @@ ext {
     scalaBinaryVersion = '${scalaBinaryVersion}'
     slf4jVersion = '1.7.36'
     log4jVersion = '2.17.1'
-    flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "${defaultFlinkShortVersion}"
+    flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "1.15"
 }
 
 // artifact properties

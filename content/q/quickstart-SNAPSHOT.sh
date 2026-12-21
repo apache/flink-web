@@ -18,11 +18,10 @@
 # limitations under the License.
 ################################################################################
 
-source "$(dirname "$0")"/_utils.sh
 
 PACKAGE=quickstart
 
-defaultFlinkVersionSnapShot="$(extract_parameter 'FlinkStableShortVersion')-SNAPSHOT"
+defaultFlinkVersionSnapShot="2.4-SNAPSHOT"
 
 mvn org.apache.maven.plugins:maven-archetype-plugin:2.4:generate	\
   -DarchetypeGroupId=org.apache.flink								\

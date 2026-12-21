@@ -18,11 +18,10 @@
 # limitations under the License.
 ################################################################################
 
-source "$(dirname "$0")"/_utils.sh
 
 PACKAGE=quickstart
 
-defaultFlinkVersion="$(extract_parameter 'FlinkStableVersion')"
+defaultFlinkVersion="2.4.0"
 
 mvn archetype:generate								\
   -DarchetypeGroupId=org.apache.flink				\
