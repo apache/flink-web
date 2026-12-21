@@ -30,4 +30,28 @@ function finalizeDocBuild {
 
   # Copy quickstarts, rewrite rules and Google Search Console identifier
   cp -r _include/. content
+  inlineQuickstartParameters
+}
+
+# The quickstart scripts read their defaults from docs/config.toml through q/_utils.sh, which only
+# works in a checkout of this repository. Write the values into the copies that the website serves.
+function inlineQuickstartParameters {
+  local script name value
+  for script in content/q/*.sh; do
+    [[ "${script}" == content/q/_utils.sh ]] && continue
+    for name in $(grep -o "\$(extract_parameter '[A-Za-z]*')" "${script}" | cut -d"'" -f2 | sort -u); do
+      value="$(awk -F'"' '/^[ ]*'"${name}"'[ ]*=[ ]*"/{print $2}' docs/config.toml)"
+      if [[ ! "${value}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        echo "No single version value for ${name} in docs/config.toml: '${value}'" >&2
+        exit 1
+      fi
+      sed -i.bak "s/\$(extract_parameter '${name}')/${value}/g" "${script}"
+    done
+    sed -i.bak '/^source "$(dirname "$0")"\/_utils.sh$/d' "${script}"
+    rm -f "${script}.bak"
+    if grep -q 'extract_parameter\|_utils\.sh' "${script}"; then
+      echo "Could not inline the parameters of ${script}" >&2
+      exit 1
+    fi
+  done
 }
