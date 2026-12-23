@@ -111,6 +111,102 @@ cat > settings.gradle <<EOF
 rootProject.name = '${projectName}'
 EOF
 
+# Flink 2.5 and later document Gradle 9.2, which needs a different build file. Older releases keep
+# the one that works with the Gradle versions their documentation names.
+if [[ "${flinkVersion}" =~ ^([0-9]+)\.([0-9]+) ]] \
+    && (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 5) )); then
+cat > build.gradle <<EOF
+plugins {
+    id 'java'
+    id 'application'
+    // shadow plugin to produce fat JARs
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+// artifact properties
+group = '${organization}'
+version = '${version}'
+description = """Flink Quickstart Job"""
+ext {
+    flinkVersion = '${flinkVersion}'
+    scalaBinaryVersion = '${scalaBinaryVersion}'
+    slf4jVersion = '2.0.20'
+    log4jVersion = '2.26.1'
+}
+java {
+    sourceCompatibility = JavaVersion.toVersion('${javaVersion}')
+    targetCompatibility = JavaVersion.toVersion('${javaVersion}')
+}
+application {
+    mainClass = '${organization}.DataStreamJob'
+    applicationDefaultJvmArgs = ["-Dlog4j.configurationFile=log4j2.properties"]
+}
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+// declare where to find the dependencies of your project
+repositories {
+    mavenCentral()
+    maven {
+        url = "https://repository.apache.org/content/repositories/snapshots"
+        mavenContent {
+            snapshotsOnly()
+        }
+    }
+}
+// NOTE: We cannot use "compileOnly" or "shadow" configurations since then we could not run code
+// in the IDE or with "gradle run". We also cannot exclude transitive dependencies from the
+// shadowJar yet (see https://github.com/GradleUp/shadow/issues/159).
+// -> Explicitly define the // libraries we want to be included in the "flinkShadowJar" configuration!
+configurations {
+    flinkShadowJar // dependencies which go into the shadowJar
+    // always exclude these (also from transitive dependencies) since they are provided by Flink
+    flinkShadowJar.exclude group: 'org.apache.flink', module: 'force-shading'
+    flinkShadowJar.exclude group: 'com.google.code.findbugs', module: 'jsr305'
+    flinkShadowJar.exclude group: 'org.slf4j'
+    flinkShadowJar.exclude group: 'org.apache.logging.log4j'
+}
+// declare the dependencies for your production and test code
+dependencies {
+    // --------------------------------------------------------------
+    // Compile-time dependencies that should NOT be part of the
+    // shadow (uber) jar and are provided in the lib folder of Flink
+    // --------------------------------------------------------------
+    implementation "org.apache.flink:flink-streaming-java:\${flinkVersion}"
+    implementation "org.apache.flink:flink-clients:\${flinkVersion}"
+    // --------------------------------------------------------------
+    // Dependencies that should be part of the shadow jar, e.g.
+    // connectors. These must be in the flinkShadowJar configuration!
+    // --------------------------------------------------------------
+    //flinkShadowJar "org.apache.flink:flink-connector-kafka:\${flinkVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-slf4j2-impl:\${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-api:\${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-core:\${log4jVersion}"
+    // Add test dependencies here.
+    // testCompile "junit:junit:4.12"
+}
+// make compileOnly dependencies available for tests:
+sourceSets {
+    main.compileClasspath += configurations.flinkShadowJar
+    main.runtimeClasspath += configurations.flinkShadowJar
+    test.compileClasspath += configurations.flinkShadowJar
+    test.runtimeClasspath += configurations.flinkShadowJar
+    javadoc.classpath += configurations.flinkShadowJar
+}
+run.classpath = sourceSets.main.runtimeClasspath
+
+jar {
+    manifest {
+        attributes 'Built-By': System.getProperty('user.name'),
+                'Build-Jdk': System.getProperty('java.version')
+    }
+}
+
+shadowJar {
+    configurations = [project.configurations.flinkShadowJar]
+}
+EOF
+else
 cat > build.gradle <<EOF
 plugins {
     id 'java'
@@ -223,6 +319,7 @@ shadowJar {
     configurations = [project.configurations.flinkShadowJar]
 }
 EOF
+fi
 
 # Download mvn quickstart template
 if [[ "${flinkVersion}" == *-SNAPSHOT ]] ; then
