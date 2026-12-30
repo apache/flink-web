@@ -302,7 +302,7 @@ Historically, we&rsquo;ve received numerous remote code execution vulnerability 
 We strongly discourage users to expose Flink processes to the public internet. Within company networks or &ldquo;cloud&rdquo; accounts, we recommend restricting access to a Flink cluster via appropriate means.
 I found a vulnerability in Flink, how do I report it? # Thanks a lot for looking into the security of Apache Flink! We appreciate reports improving the security of Flink. We accept vulnerability reports through the Apache Security Team, via their private email address security@apache.org.
 If you want to discuss a potential security issue privately with the Flink PMC, you can reach us also via private@flink.apache.org.
-`}),e.add({id:24,href:"/zh/documentation/flink-agents-master/",title:"Agents Main (snapshot)",section:"Documentation",content:" Flink Agents documentation (latest snapshot) # You can find the Flink Agents documentation for the latest snapshot here. "}),e.add({id:25,href:"/zh/what-is-flink/special-thanks/",title:"特殊致谢",section:"About",content:` 特殊致谢 # Apache 赞助商 # 没有这些赞助商，ASF 将无法维持其活动：
+`}),e.add({id:24,href:"/zh/documentation/flink-agents-master/",title:"Agentic Streams Main (snapshot)",section:"Documentation",content:" Flink Agentic Streams documentation (latest snapshot) # You can find the Flink Agentic Streams documentation for the latest snapshot here. "}),e.add({id:25,href:"/zh/what-is-flink/special-thanks/",title:"特殊致谢",section:"About",content:` 特殊致谢 # Apache 赞助商 # 没有这些赞助商，ASF 将无法维持其活动：
 https://www.apache.org/foundation/thanks.html
 如果您想了解更多关于 Apache 赞助计划的信息，请查看：
 https://www.apache.org/foundation/sponsorship.html
