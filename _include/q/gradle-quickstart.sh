@@ -112,46 +112,60 @@ cat > settings.gradle <<EOF
 rootProject.name = '${projectName}'
 EOF
 
+shadowPlugin="id 'com.gradleup.shadow' version '9.6.1'"
+# Shadow 9.6 needs Gradle 9.2, but the docs up to Flink 2.4 ask for Gradle 7.
+if [[ "${flinkVersion}" =~ ^(1\.|2\.[0-4]([.-]|$)) ]]; then
+  shadowPlugin="id 'com.github.johnrengelman.shadow' version '7.1.2'"
+fi
+
+slf4jVersion=2.0.20
+log4jVersion=2.26.1
+log4jBinding=log4j-slf4j2-impl
+# Flink uses SLF4J 2 since 2.4.
+if [[ "${flinkVersion}" =~ ^(1\.|2\.[0-3]([.-]|$)) ]]; then
+  slf4jVersion=1.7.36
+  log4jVersion=2.17.1
+  log4jBinding=log4j-slf4j-impl
+fi
+
 cat > build.gradle <<EOF
 plugins {
     id 'java'
     id 'application'
     // shadow plugin to produce fat JARs
-    id 'com.github.johnrengelman.shadow' version '7.1.2'
+    ${shadowPlugin}
 }
 
 ext {
-    javaVersion = '${javaVersion}'
     flinkVersion = '${flinkVersion}'
     scalaBinaryVersion = '${scalaBinaryVersion}'
-    slf4jVersion = '1.7.36'
-    log4jVersion = '2.17.1'
+    slf4jVersion = '${slf4jVersion}'
+    log4jVersion = '${log4jVersion}'
     flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "1.15"
 }
 
 // artifact properties
 group = '${organization}'
 version = '${version}'
-if (flinkVersionNew) {
-    mainClassName = '${organization}.DataStreamJob'
-} else {
-    mainClassName = '${organization}.StreamingJob'
-}
 description = """Flink Quickstart Job"""
 
-sourceCompatibility = javaVersion
-targetCompatibility = javaVersion
+java {
+    sourceCompatibility = JavaVersion.toVersion('${javaVersion}')
+    targetCompatibility = JavaVersion.toVersion('${javaVersion}')
+}
+application {
+    mainClass = flinkVersionNew ? '${organization}.DataStreamJob' : '${organization}.StreamingJob'
+    applicationDefaultJvmArgs = ["-Dlog4j.configurationFile=log4j2.properties"]
+}
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
 }
-
-applicationDefaultJvmArgs = ["-Dlog4j.configurationFile=log4j2.properties"]
 
 // declare where to find the dependencies of your project
 repositories {
     mavenCentral()
     maven {
-        url "https://repository.apache.org/content/repositories/snapshots"
+        url = "https://repository.apache.org/content/repositories/snapshots"
         mavenContent {
             snapshotsOnly()
         }
@@ -192,12 +206,13 @@ dependencies {
     // --------------------------------------------------------------
     //flinkShadowJar "org.apache.flink:flink-connector-kafka:\${flinkVersion}"
 
-    runtimeOnly "org.apache.logging.log4j:log4j-slf4j-impl:\${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:${log4jBinding}:\${log4jVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-api:\${log4jVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-core:\${log4jVersion}"
 
     // Add test dependencies here.
-    // testCompile "junit:junit:4.12"
+    // testImplementation "org.junit.jupiter:junit-jupiter:5.14.4"
+    // testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 // make compileOnly dependencies available for tests:
@@ -212,6 +227,10 @@ sourceSets {
 }
 
 run.classpath = sourceSets.main.runtimeClasspath
+
+test {
+    useJUnitPlatform()
+}
 
 jar {
     manifest {
