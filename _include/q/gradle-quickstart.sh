@@ -112,16 +112,21 @@ cat > settings.gradle <<EOF
 rootProject.name = '${projectName}'
 EOF
 
+shadowPlugin="id 'com.gradleup.shadow' version '9.6.1'"
+# Shadow 9.6 needs Gradle 9.2, but the docs up to Flink 2.4 ask for Gradle 7.
+if [[ "${flinkVersion}" =~ ^(1\.|2\.[0-4]([.-]|$)) ]]; then
+  shadowPlugin="id 'com.github.johnrengelman.shadow' version '7.1.2'"
+fi
+
 cat > build.gradle <<EOF
 plugins {
     id 'java'
     id 'application'
     // shadow plugin to produce fat JARs
-    id 'com.github.johnrengelman.shadow' version '7.1.2'
+    ${shadowPlugin}
 }
 
 ext {
-    javaVersion = '${javaVersion}'
     flinkVersion = '${flinkVersion}'
     scalaBinaryVersion = '${scalaBinaryVersion}'
     slf4jVersion = '1.7.36'
@@ -132,26 +137,25 @@ ext {
 // artifact properties
 group = '${organization}'
 version = '${version}'
-if (flinkVersionNew) {
-    mainClassName = '${organization}.DataStreamJob'
-} else {
-    mainClassName = '${organization}.StreamingJob'
-}
 description = """Flink Quickstart Job"""
 
-sourceCompatibility = javaVersion
-targetCompatibility = javaVersion
+java {
+    sourceCompatibility = JavaVersion.toVersion('${javaVersion}')
+    targetCompatibility = JavaVersion.toVersion('${javaVersion}')
+}
+application {
+    mainClass = flinkVersionNew ? '${organization}.DataStreamJob' : '${organization}.StreamingJob'
+    applicationDefaultJvmArgs = ["-Dlog4j.configurationFile=log4j2.properties"]
+}
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
 }
-
-applicationDefaultJvmArgs = ["-Dlog4j.configurationFile=log4j2.properties"]
 
 // declare where to find the dependencies of your project
 repositories {
     mavenCentral()
     maven {
-        url "https://repository.apache.org/content/repositories/snapshots"
+        url = "https://repository.apache.org/content/repositories/snapshots"
         mavenContent {
             snapshotsOnly()
         }
