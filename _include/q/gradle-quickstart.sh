@@ -201,7 +201,8 @@ dependencies {
     runtimeOnly "org.apache.logging.log4j:log4j-core:\${log4jVersion}"
 
     // Add test dependencies here.
-    // testCompile "junit:junit:4.12"
+    // testImplementation "org.junit.jupiter:junit-jupiter:5.14.4"
+    // testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 // make compileOnly dependencies available for tests:
@@ -216,6 +217,10 @@ sourceSets {
 }
 
 run.classpath = sourceSets.main.runtimeClasspath
+
+test {
+    useJUnitPlatform()
+}
 
 jar {
     manifest {
