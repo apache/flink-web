@@ -118,6 +118,16 @@ if [[ "${flinkVersion}" =~ ^(1\.|2\.[0-4]([.-]|$)) ]]; then
   shadowPlugin="id 'com.github.johnrengelman.shadow' version '7.1.2'"
 fi
 
+slf4jVersion=2.0.20
+log4jVersion=2.26.1
+log4jBinding=log4j-slf4j2-impl
+# Flink uses SLF4J 2 since 2.4.
+if [[ "${flinkVersion}" =~ ^(1\.|2\.[0-3]([.-]|$)) ]]; then
+  slf4jVersion=1.7.36
+  log4jVersion=2.17.1
+  log4jBinding=log4j-slf4j-impl
+fi
+
 cat > build.gradle <<EOF
 plugins {
     id 'java'
@@ -129,8 +139,8 @@ plugins {
 ext {
     flinkVersion = '${flinkVersion}'
     scalaBinaryVersion = '${scalaBinaryVersion}'
-    slf4jVersion = '1.7.36'
-    log4jVersion = '2.17.1'
+    slf4jVersion = '${slf4jVersion}'
+    log4jVersion = '${log4jVersion}'
     flinkVersionNew = flinkVersion.toString().replace("-SNAPSHOT", "") >= "1.15"
 }
 
@@ -196,7 +206,7 @@ dependencies {
     // --------------------------------------------------------------
     //flinkShadowJar "org.apache.flink:flink-connector-kafka:\${flinkVersion}"
 
-    runtimeOnly "org.apache.logging.log4j:log4j-slf4j-impl:\${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:${log4jBinding}:\${log4jVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-api:\${log4jVersion}"
     runtimeOnly "org.apache.logging.log4j:log4j-core:\${log4jVersion}"
 
